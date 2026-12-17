@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1010">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Интерактив Mooniverse в S.T.A.L.K.E.R. Anomaly. Выбери событие, скопируй точную сумму и открой DonateX.">
+  <meta name="description" content="Интерактив Mooniverse в S.T.A.L.K.E.R. Anomaly. Выбери событие, проверь условия и открой DonateX.">
   <meta property="og:title" content="События Зоны · Mooniverse">
-  <meta property="og:description" content="Повлияй на стрим S.T.A.L.K.E.R. Anomaly. У каждого события своя цена, сообщение любое.">
+  <meta property="og:description" content="Повлияй на стрим S.T.A.L.K.E.R. Anomaly. Выбери событие для стримера и отправь донат через DonateX.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mo0niverse.github.io/anomaly/">
   <meta property="og:image" content="https://mo0niverse.github.io/anomaly/header.webp">
   <meta property="og:locale" content="ru_RU">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com/mo0niverse/anomaly/main/catalog.json; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>События Зоны · Mooniverse</title>
   <link rel="icon" type="image/svg+xml" href="./orbit.svg">
   <link rel="preload" href="./header.webp" as="image">
-  <link rel="stylesheet" href="./screen.css">
-  <script src="./catalog.js" defer></script>
-  <script src="./viewer.js" defer></script>
+  <link rel="stylesheet" href="./screen.css?v=2">
+  <script src="./viewer.js?v=2" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -52,7 +51,7 @@
     <div class="wrap intro">
       <p class="game">S.T.A.L.K.E.R. <span>/</span> ANOMALY</p>
       <h1>СОБЫТИЯ <em>ЗОНЫ</em></h1>
-      <p class="lead">Нажми на карточку, чтобы скопировать цену и открыть DonateX.<br class="wide"> Вставь точную сумму в рублях. Сообщение любое.</p>
+      <p class="lead" id="lead">Выбирай события для стрима Mooniverse через DonateX.</p>
     </div>
   </div>
   <div class="wrap">
@@ -67,6 +66,7 @@
         </label>
       </div>
     </section>
+    <div class="sync" id="sync" role="status"><span id="syncText">Загружаем события…</span><button type="button" id="refresh" hidden>Повторить</button></div>
     <div class="selection" id="selection" hidden>
       <span class="selContent"><b id="last"></b><span id="feedback" aria-live="polite"></span></span>
       <button type="button" id="retry" aria-label="Скопировать ещё раз"><svg><use href="#copy"/></svg><span>Скопировать</span></button>
@@ -85,14 +85,14 @@
 <dialog id="how" aria-labelledby="howTitle">
   <form method="dialog"><button type="submit" id="dismiss" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></form>
   <h2 id="howTitle">Как запустить событие</h2>
-  <ol>
-    <li><b>Выбери событие.</b> Нажми на картинку или название. Цена скопируется, а DonateX канала mooniverse откроется в новой вкладке.</li>
-    <li><b>Вставь точную сумму в поле «Сумма».</b> Выбери RUB. Если браузер запретил копирование, введи число с карточки вручную.</li>
-    <li><b>Сообщение по желанию.</b> Можно написать что угодно или оставить поле пустым.</li>
-    <li><b>Проверь сумму и подтверди донат.</b> Когда стример подключён к ZoneLink, игра получит выбранное событие.</li>
+  <ol id="steps" hidden>
+    <li><b>Выбери событие.</b> Нажми на картинку или название. В новой вкладке откроется DonateX канала mooniverse. Выбери RUB.</li>
+    <li id="exactStep"><b>Карточка с точной ценой.</b> Вставь скопированную сумму в поле «Сумма». Сообщение можно оставить пустым.</li>
+    <li id="commandStep"><b>Карточка с командой.</b> Введи сумму не меньше указанной. Вставь скопированную команду первым словом сообщения, включая знак «!». После пробела можешь добавить свой текст.</li>
+    <li><b>Проверь данные и подтверди донат.</b> Если копирование не сработало, перенеси данные с карточки вручную. Когда стример подключён к ZoneLink, игра получит событие.</li>
   </ol>
-  <p>У каждого события своя цена. Даже разница в 1 ₽ может запустить другое событие. Если такой цены в списке нет, донат просто поддержит стримера.</p>
-  <p class="example" id="example"></p>
+  <p id="explain">Дождись загрузки списка событий.</p>
+  <p class="example" id="example" hidden></p>
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>

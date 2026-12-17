@@ -64,7 +64,12 @@ option{background:#191e1e;color:white}
 .fav{position:absolute;z-index:1;top:10px;right:11px;width:34px;height:34px;border-radius:50%;background:#0b0f10b8;backdrop-filter:blur(9px);color:white}
 .fav[aria-pressed=true]{color:var(--lime);background:#192317e6}
 .caption{display:block;padding:14px 16px 48px;min-height:93px}
-.title{display:block;font-size:1.16rem;font-weight:700;line-height:1.23;letter-spacing:-.012em}
+.title{display:block;font-size:1.16rem;font-weight:700;line-height:1.23;letter-spacing:-.012em;overflow-wrap:anywhere}
+.command{display:block;margin-top:6px;color:#d0e7bb;font:600 .94rem var(--mono);overflow-wrap:anywhere}
+.unavailable{background:#161919;border-color:#292c2c;color:#b1b8b8}
+.unavailable .art{filter:grayscale(1) brightness(.65)}
+.unavailable .cost{color:#9ea9a7;text-decoration:line-through}
+.minimum{font-size:.875rem;font-weight:600;color:#c0c6c5}
 .meta{position:absolute;left:16px;right:16px;bottom:11px;display:flex;align-items:center;justify-content:space-between;gap:5px;pointer-events:none}
 .meta button{pointer-events:auto;font:500 .9rem var(--font);color:var(--dim);gap:7px;min-width:0;padding:6px 0}
 .meta button:hover{color:white}
@@ -77,9 +82,15 @@ option{background:#191e1e;color:white}
 .keys{position:absolute;inset:0;display:grid;align-content:center;justify-content:center;grid-template-columns:repeat(3,34px);gap:5px;transform:rotate(-8deg)}
 .keys kbd{font:bold 1.125rem/31px var(--mono);display:block;text-align:center;background:#18231ef0;color:white;border:2px solid white;box-shadow:0 4px #a5b0ac;border-radius:6px}
 .keys kbd:first-child{grid-column:2}.keys kbd:nth-child(2){grid-column:1}
-@media (hover:hover){.tile:hover{transform:translateY(-3px);border-color:#a2cd6f}.tile:hover .paint:not(.drop){transform:translateY(-50%) scale(1.095)}}
+@media (hover:hover){.tile:not(.unavailable):hover{transform:translateY(-3px);border-color:#a2cd6f}.tile:not(.unavailable):hover .paint:not(.drop){transform:translateY(-50%) scale(1.095)}}
+.sync{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-size:.95rem;color:var(--dim);margin:0 0 18px}
+#refresh{color:var(--lime);font-weight:600;padding:6px}
+#refresh:disabled{opacity:.6}
+.longPrice .caption{padding-bottom:77px}
+.longPrice .meta{flex-direction:column;align-items:flex-start;gap:1px}
+.longPrice .cost{font-size:1rem}
 .selection{padding:12px 15px;gap:14px;border-radius:10px;background:#20291b;border:1px solid #536a3a;margin-bottom:16px}
-.selContent{flex:1;display:flex;flex-direction:column}
+.selContent{flex:1;display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
 .selContent b{color:var(--lime)}
 #feedback{font-size:.91rem;color:#d0dccb}
 #retry,#clearLast{padding:7px}
@@ -88,7 +99,7 @@ option{background:#191e1e;color:white}
 footer.wrap{color:#94a19d;border-top:1px solid #ffffff1a;justify-content:space-between;margin-top:40px;padding-block:24px 36px;font-size:.875rem;gap:18px;flex-wrap:wrap}
 footer a{text-decoration:underline;text-underline-offset:4px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--lime);font-weight:600;color:#112210;border-radius:9px;padding:12px 20px;z-index:4;box-shadow:0 4px 22px #0006}
-dialog{background:#181e1c;border-radius:18px;border:1px solid #38433e;color:white;width:min(510px,94vw);padding:26px;box-shadow:0 18px 50px #0007}
+dialog{background:#181e1c;border-radius:18px;border:1px solid #38433e;color:white;width:min(510px,94vw);padding:26px;box-shadow:0 18px 50px #0007;overflow-wrap:anywhere}
 dialog::backdrop{background:#020504c9;backdrop-filter:blur(6px)}
 #dismiss{float:right;padding:4px}
 dialog h2{line-height:1.16;padding-right:25px}
@@ -102,4 +113,5 @@ dialog p{margin-top:14px;color:#bcc8c3}
 @media(max-width:1080px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.filters{margin-top:8px;gap:14px}.fields{width:100%}.find{flex:auto}.fields input{width:100%}.order select{width:fit-content}.lead{max-width:49%}.wide{display:none}.banner{background-position:55% 40%}.intro{min-height:230px}}
 @media(max-width:790px){.top{height:62px}.brand{font-size:1.07rem;gap:6px}.brand img{width:32px}.tools{gap:16px}.tools span{display:none}#faves{gap:5px;padding:6px 9px}.banner:before{background:linear-gradient(0deg,var(--base),transparent 40%),linear-gradient(90deg,#09100fee,#09100f89 48%,transparent 86%)}.banner{background-position:57% center}.intro{min-height:216px}.game{font-size:.79rem}h1{font-size:clamp(2.4rem,7.23vw,3.55rem)}.lead{max-width:65%;font-size:1rem}.filters{margin:5px 0 16px}.groupTag{font-size:.77rem}#groupsBar{width:100%;overflow-x:auto;scrollbar-width:none;gap:6px;padding:3px 0}#groupsBar::-webkit-scrollbar{display:none}#groupsBar button{background:#1b211f;padding:0 13px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#retry span{display:none}.selection{gap:4px}.fields{gap:8px}}
 @media(max-width:560px){.wrap{width:calc(100% - 28px)}.intro{min-height:213px;padding:25px 0 18px}.banner{background-position:58% center}.banner:before{background:linear-gradient(0deg,var(--base),transparent 39%),linear-gradient(90deg,#09100fee,#09100f80 65%,transparent)}h1{font-size:clamp(1.95rem,8.35vw,2.85rem)}.lead{max-width:77%;font-size:.94rem;line-height:1.35}.game{font-size:.72rem}.filters{margin:0 0 15px;gap:10px}#groupsBar{margin-right:-14px;width:calc(100% + 14px);padding-right:14px}#groupsBar button{height:38px}.fields .order select{width:47px;color:transparent;padding:0}.order .chev{display:none}.order svg{width:20px}.fields{font-size:.875rem}#cards{gap:11px}.tile{border-radius:11px}.art{aspect-ratio:1.5}.caption{padding:10px 10px 68px;min-height:101px}.title{font-size:1.02rem;line-height:1.16}.meta{bottom:8px;left:10px;right:10px;align-items:flex-start;flex-direction:column;gap:1px}.meta button{font-size:.825rem;max-width:100%;padding:5px 0;gap:4px}.meta button svg{width:14px;height:14px}.cost{font-size:1.1rem;line-height:1.16}.cost small{font-size:.84rem}.groupTag{font-size:0;gap:0;top:8px;left:8px;padding:5px}.fav{top:5px;right:5px;width:32px;height:32px}.fav svg{width:18px}footer.wrap{margin-top:24px;gap:8px}.keys{transform:rotate(-8deg) scale(.8)}dialog{padding:20px}}
+@media(max-width:560px){.command,.minimum{font-size:.82rem}.longPrice .cost{white-space:normal;overflow-wrap:anywhere}.sync{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

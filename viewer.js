@@ -6,11 +6,42 @@ const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const rub=price=>price.toLocaleString('ru-RU')+' ₽';
 const cards=byId('cards');
 const indexKey='mooniverse:starred:v1';
+const minimum=100;
+const profiles=['CUSTOM','Низкий','Нормальный','Средний','Высокий','ZoneLink'];
+const artwork=['mutants','zone','items','drop_weapon','wasd_mode'];
+const validCode=code=>typeof code==='string' && /^[a-z0-9_]+$/.test(code);
+const localCatalog=byId('localCatalog');
+const sources=['./catalog.json','https://raw.githubusercontent.com/mo0niverse/anomaly/main/catalog.json'];
+let events=[], revision=0, signature='', loading=false;
 let favorites=new Set(), group=-1, favoritesOnly=false, current=null, hideTimer, serial=0;
 try {
   const saved=JSON.parse(localStorage.getItem(indexKey)||'[]');
-  favorites=new Set(saved.filter(code=>ZL_CATALOG.some(e=>e.code===code)));
+  if(Array.isArray(saved))favorites=new Set(saved.filter(validCode));
 } catch {}
+
+function validate(data){
+  if(!data || data.version!==1 || !profiles.includes(data.profile) ||
+     !Number.isSafeInteger(data.updated) || data.updated<=0 || !Array.isArray(data.events))return null;
+  const codes=new Set(), exact=new Set(), commands=new Set(), checked=[];
+  for(const entry of data.events){
+    if(!entry || typeof entry!=='object')return null;
+    const {code,name,price,group,art,tile,command}=entry;
+    if(!validCode(code) || codes.has(code) || typeof name!=='string' || !name.trim() ||
+       name.length>42 || /[\u0000-\u001f\u007f-\u009f]/.test(name) ||
+       !Number.isFinite(price) || price<=0 || price>10000000 || Math.round(price*100)/100!==price ||
+       !Number.isInteger(group) || group<0 || group>=groups.length ||
+       !artwork.includes(art) || !Number.isInteger(tile) || tile<0 || tile>15 ||
+       typeof command!=='string' || (command && !/^![а-яА-ЯёЁa-zA-Z0-9_-]{1,20}$/.test(command)))return null;
+    const used=command?commands:exact;
+    const key=command?command.toLowerCase():price;
+    if(used.has(key))return null;
+    used.add(key);
+    codes.add(code);
+    checked.push({code,name,price:command?Math.max(minimum,price):price,group,art,tile,command});
+  }
+  return {profile:data.profile,updated:data.updated,events:checked};
+}
+
 function linkFor(e){
   const u=new URL('https://donatex.gg/donate/mooniverse');
   u.searchParams.set('amount', e.price);
@@ -24,44 +55,66 @@ function toast(text){
   hideTimer=setTimeout(()=>out.hidden=true,3200);
 }
 function pick(item,manual=false){
-  const text=String(item.price);
+  if(item.price<minimum || !events.includes(item))return;
+  const text=item.command||String(item.price);
   current=item;
   const myId=++serial;
   function show(copied){
     if(myId!==serial)return;
     const value=rub(item.price);
-    byId('last').textContent=item.name+' · '+value;
-    byId('feedback').textContent=copied?'Сумма скопирована. Вставь её в поле «Сумма» в DonateX.':'Введи в DonateX ровно '+value+'. Сообщение можно оставить пустым.';
+    byId('last').textContent=item.name+' · '+(item.command?item.command+' · от ':'')+value;
+    byId('feedback').textContent=item.command?
+      (copied?'Команда скопирована. Вставь её':'Введи '+item.command)+' первым словом сообщения. Сумма от '+value+'.':
+      (copied?'Сумма скопирована. Вставь её в поле «Сумма» в DonateX.':'Введи в DonateX ровно '+value+'. Сообщение можно оставить пустым.');
     byId('selection').hidden=false;
-    if(manual||!copied)toast(copied?'Скопировано · '+value:'Скопируй вручную · '+value);
+    if(manual||!copied)toast((copied?'Скопировано · ':'Скопируй вручную · ')+(item.command||value));
   }
-  if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext)
-    navigator.clipboard.writeText(text).then(()=>show(true),()=>show(false));
-  else show(false);
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext)
+      navigator.clipboard.writeText(text).then(()=>show(true),()=>show(false));
+    else show(false);
+  }catch{show(false)}
 }
+const visibleFavorites=()=>events.filter(e=>favorites.has(e.code)).length;
 function updateFavorites(){
-  byId('favCount').textContent=favorites.size;
+  byId('favCount').textContent=visibleFavorites();
   byId('faves').setAttribute('aria-pressed',String(favoritesOnly));
 }
 function makeCard(e){
   const tile=document.createElement('article');
-  tile.className='tile';
-  const link=document.createElement('a');
-  link.href=linkFor(e);link.target='_blank';link.rel='noopener noreferrer';
+  const available=e.price>=minimum;
+  const amount=(e.command?'от ':'')+rub(e.price);
+  const copyTitle=e.command?'Скопировать команду':'Скопировать точную сумму';
+  tile.className=available?'tile':'tile unavailable';
+  if(amount.length>11)tile.classList.add('longPrice');
+  const link=document.createElement(available?'a':'div');
   link.className='jump';
-  const label=e.name+' · ровно '+rub(e.price);
-  link.setAttribute('aria-label',label+' · скопировать сумму и открыть DonateX в новой вкладке');
-  link.title='Скопировать '+rub(e.price)+' и открыть DonateX';
+  if(available){
+    link.href=linkFor(e);link.target='_blank';link.rel='noopener noreferrer';
+    const label=e.name+' · '+(e.command?e.command+' · ':'ровно ')+amount;
+    link.setAttribute('aria-label',label+' · '+copyTitle+' и открыть DonateX в новой вкладке');
+    link.title='Скопировать '+(e.command||amount)+' и открыть DonateX';
+    link.addEventListener('click',ev=>{if(!ev.defaultPrevented)pick(e)});
+  }else{
+    link.title='Событие недоступно. Минимальный донат на канале — 100 ₽.';
+  }
   const special=e.art==='drop_weapon'||e.art==='wasd_mode';
   const n=special?(e.art==='drop_weapon'?11:15):e.tile;
   const paint=special?(e.art==='drop_weapon'?'items drop':'zone wasd'):e.art;
-  link.innerHTML='<span class="art"><span class="paint '+paint+'"></span>'+
+  link.innerHTML='<span class="art"><span class="paint"></span>'+
     (e.art==='wasd_mode'?'<span class="keys"><kbd>W</kbd><kbd>D</kbd><kbd>A</kbd><kbd>S</kbd></span>':'')+
     '<span class="groupTag g'+e.group+'">'+icon(icons[e.group])+groups[e.group]+'</span></span>'+
     '<span class="caption"><span class="title"></span></span>';
-  link.querySelector('.paint').style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
+  const image=link.querySelector('.paint');
+  image.className='paint '+paint;
+  image.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
   link.querySelector('.title').textContent=e.name;
-  link.addEventListener('click',ev=>{if(!ev.defaultPrevented)pick(e)});
+  if(e.command){
+    const instruction=document.createElement('span');
+    instruction.className='command';
+    instruction.textContent=e.command;
+    link.querySelector('.caption').append(instruction);
+  }
   const fav=document.createElement('button');
   fav.className='fav';fav.type='button';fav.innerHTML=icon('heart');
   function mark(){
@@ -78,18 +131,30 @@ function makeCard(e){
   mark();
   const meta=document.createElement('div');
   meta.className='meta';
-  meta.innerHTML='<button type="button">'+icon('copy')+'<span>Скопировать</span></button><span class="cost">'+rub(e.price)+'</span>';
-  const cp=meta.querySelector('button');
-  cp.title='Скопировать точную сумму';
-  cp.setAttribute('aria-label',cp.title+' · '+rub(e.price));
-  cp.onclick=()=>pick(e,true);
+  if(available){
+    const cp=document.createElement('button');
+    cp.type='button';
+    cp.innerHTML=icon('copy')+'<span>'+(e.command?'Команда':'Скопировать')+'</span>';
+    cp.title=copyTitle;
+    cp.setAttribute('aria-label',copyTitle+' · '+(e.command||amount));
+    cp.onclick=()=>pick(e,true);
+    meta.append(cp);
+  }else{
+    const note=document.createElement('span');
+    note.className='minimum';
+    note.textContent='Мин. 100 ₽';
+    meta.append(note);
+  }
+  const cost=document.createElement('span');
+  cost.className='cost';cost.textContent=amount;
+  meta.append(cost);
   tile.append(link,fav,meta);
   return tile;
 }
 const filters=['Все',...groups].map((name,i)=>{
   const button=document.createElement('button');
   button.type='button';
-  button.innerHTML=icon(i?icons[i-1]:'grid')+name+(i===0?'<span class="badge">'+ZL_CATALOG.length+'</span>':'');
+  button.innerHTML=icon(i?icons[i-1]:'grid')+name+(i===0?'<span class="badge">…</span>':'');
   button.onclick=()=>{
     group=i-1;
     if(group===-1)favoritesOnly=false;
@@ -103,7 +168,7 @@ const filters=['Все',...groups].map((name,i)=>{
   };
   byId('groupsBar').append(button);return button;
 });
-function norm(s){return s.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[\s₽]/g,'')}
+function norm(s){return s.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[\s₽]/g,'').replace(/,/g,'.')}
 const aliases={
   ct_spawn_chimeras:'химера химеру',
   ct_spawn_dogs:'собака собаки пёс слепой пёс',
@@ -118,27 +183,120 @@ function render(){
   const q=norm(byId('query').value);
   filters.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group+1)));
   updateFavorites();
-  let selected=ZL_CATALOG.filter(e=>(!favoritesOnly||favorites.has(e.code)) &&
-    (group===-1||e.group===group)&&(!q||[e.name,String(e.price),aliases[e.code]||''].some(x=>norm(x).includes(q))));
+  const selected=events.filter(e=>(!favoritesOnly||favorites.has(e.code)) &&
+    (group===-1||e.group===group)&&(!q||[e.name,e.command,String(e.price),Object.hasOwn(aliases,e.code)?aliases[e.code]:''].some(x=>norm(x).includes(q))));
   const mode=byId('sortBy').value;
   if(mode==='asc')selected.sort((a,b)=>a.price-b.price);
   if(mode==='desc')selected.sort((a,b)=>b.price-a.price);
   if(mode==='az')selected.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
   cards.replaceChildren(...selected.map(makeCard));
   byId('results').textContent='Событий найдено — '+selected.length;
-  byId('empty').hidden=selected.length!==0;
+  byId('empty').hidden=!revision || selected.length!==0;
   if(!selected.length){
-    const noFav=favoritesOnly&&!favorites.size;
-    byId('empty').querySelector('h2').textContent=noFav?'В избранном пока пусто':'Ничего не найдено';
-    byId('empty').querySelector('p').textContent=noFav?'Нажми сердечко на карточке, чтобы сохранить событие.':'Измени запрос или выбери другую категорию.';
+    const noFav=favoritesOnly&&!visibleFavorites();
+    byId('reset').hidden=!events.length;
+    byId('empty').querySelector('h2').textContent=!events.length?'События временно выключены':noFav?'В избранном пока пусто':'Ничего не найдено';
+    byId('empty').querySelector('p').textContent=!events.length?
+      (localCatalog?'В этой копии нет активных событий.':'Когда стример включит события, они появятся здесь автоматически.'):
+      noFav?'Нажми сердечко на карточке, чтобы сохранить событие.':'Измени запрос или выбери другую категорию.';
   }
 }
-byId('profile').textContent='Набор цен «'+ZL_PROFILE+'» · '+ZL_CATALOG.length+' событий';
+
+function help(){
+  const exact=events.filter(e=>!e.command && e.price>=minimum);
+  const cmd=events.find(e=>e.command);
+  const mixed=cmd && exact.length;
+  const available=Boolean(cmd || exact.length);
+  byId('lead').textContent=!available?'Сейчас нет доступных событий.':
+    mixed?'Нажми на карточку, чтобы открыть DonateX. Скопируется точная сумма или команда для сообщения.':
+    cmd?'Нажми на карточку, чтобы скопировать команду и открыть DonateX. Вставь команду в начало сообщения.':
+    'Нажми на карточку, чтобы скопировать цену и открыть DonateX. Вставь точную сумму в рублях. Сообщение любое.';
+  byId('steps').hidden=!available;
+  byId('exactStep').hidden=!exact.length;
+  byId('commandStep').hidden=!cmd;
+  byId('explain').textContent=!available?
+    (events.length?'Минимальная сумма на странице mooniverse — 100 ₽. Все события дешевле этой суммы.':'Сейчас все события выключены.'):
+    mixed?'Для события с точной ценой оставь сообщение пустым или начни его с обычного текста. Для события с командой начни сообщение с указанной команды.':
+    cmd?'Без команды донат просто поддержит стримера.':
+    'Даже разница в 1 ₽ может запустить другое событие. Если такой цены в списке нет, донат просто поддержит стримера.';
+  const pair=exact.find(x=>exact.some(y=>y.price===x.price+1));
+  const second=pair && exact.find(x=>x.price===pair.price+1);
+  const example=byId('example');
+  example.textContent=cmd?'Например, для «'+cmd.name+'» отправь от '+rub(cmd.price)+' и напиши '+cmd.command+' в начале сообщения.':
+    second?'Например, '+rub(pair.price)+' — «'+pair.name+'», а '+rub(second.price)+' — «'+second.name+'».':'';
+  example.hidden=!example.textContent;
+  byId('query').placeholder=cmd?'Найти событие':'Событие или цена';
+  byId('query').setAttribute('aria-label',cmd?'Поиск по названию, команде или цене':'Поиск по названию или цене');
+}
+
+function clearSelection(){
+  serial++;
+  current=null;
+  clearTimeout(hideTimer);
+  byId('toast').hidden=true;
+  byId('selection').hidden=true;
+  byId('feedback').textContent='';
+  byId('last').textContent='';
+}
+
+function accept(data){
+  if(data.updated<=revision)return;
+  const next=JSON.stringify([data.profile,data.events]);
+  revision=data.updated;
+  if(next===signature)return;
+  signature=next;
+  events=data.events;
+  clearSelection();
+  filters[0].querySelector('.badge').textContent=events.length;
+  byId('profile').textContent='Набор цен «'+data.profile+'» · Событий — '+events.length;
+  help();
+  render();
+}
+
+function notice(text,retry=false){
+  byId('sync').hidden=!text;
+  byId('syncText').textContent=text;
+  byId('refresh').hidden=!retry;
+}
+
+async function request(url){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),7000);
+  try{
+    const response=await fetch(url+'?v='+Date.now(),{
+      cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal
+    });
+    if(!response.ok)return null;
+    return validate(await response.json());
+  }catch{return null}
+  finally{clearTimeout(timer)}
+}
+
+async function refresh(){
+  if(loading || localCatalog || document.hidden)return;
+  loading=true;
+  byId('refresh').disabled=true;
+  try{
+    const copies=await Promise.all(sources.map(request));
+    const latest=copies.filter(Boolean).sort((a,b)=>b.updated-a.updated)[0];
+    if(latest && latest.updated>=revision){
+      accept(latest);
+      if(!byId('sync').hidden)notice('');
+    }else{
+      notice(revision?'Не удалось обновить цены. Перед донатом дождись обновления.':
+        'Не удалось загрузить события. Проверим ещё раз через 30 секунд.',true);
+    }
+  }finally{
+    loading=false;
+    byId('refresh').disabled=false;
+  }
+}
+
 byId('query').oninput=render;byId('sortBy').onchange=render;
 byId('faves').onclick=()=>{favoritesOnly=!favoritesOnly;group=-1;byId('query').value='';byId('groupsBar').scrollLeft=0;render()};
 byId('reset').onclick=()=>{group=-1;favoritesOnly=false;byId('query').value='';byId('groupsBar').scrollLeft=0;render()};
 byId('retry').onclick=()=>{if(current)pick(current,true)};
-byId('clearLast').onclick=()=>{serial++;byId('selection').hidden=true};
+byId('clearLast').onclick=clearSelection;
 byId('about').onclick=()=>byId('how').showModal();
 byId('dismiss').onclick=event=>{event.preventDefault();byId('how').close()};
 byId('how').onclick=e=>{
@@ -146,7 +304,17 @@ byId('how').onclick=e=>{
   const r=e.target.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
 };
-const first=ZL_CATALOG.find(x=>ZL_CATALOG.some(y=>y.price===x.price+1));
-const next=first && ZL_CATALOG.find(x=>x.price===first.price+1);
-byId('example').textContent=next?'Например, '+rub(first.price)+' — '+first.name.toLowerCase('ru')+', а '+rub(next.price)+' — '+next.name.toLowerCase('ru')+'.':'';
 render();
+if(localCatalog){
+  let data;
+  try{data=validate(JSON.parse(localCatalog.textContent))}catch{}
+  if(data){accept(data);notice('')}
+  else notice('В этой копии повреждён список событий. Открой свежую версию страницы.');
+}else{
+  byId('refresh').onclick=refresh;
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()});
+  setInterval(refresh,30000);
+  refresh();
+}
