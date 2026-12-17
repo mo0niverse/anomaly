@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1010">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Интерактив Mooniverse в S.T.A.L.K.E.R. Anomaly. Выбери событие, скопируй точную сумму и открой DonateX.">
+  <meta property="og:title" content="События Зоны · Mooniverse">
+  <meta property="og:description" content="Повлияй на стрим S.T.A.L.K.E.R. Anomaly. У каждого события своя цена, сообщение любое.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mo0niverse.github.io/anomaly/">
+  <meta property="og:image" content="https://mo0niverse.github.io/anomaly/header.webp">
+  <meta property="og:locale" content="ru_RU">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>События Зоны · Mooniverse</title>
+  <link rel="icon" type="image/svg+xml" href="./orbit.svg">
+  <link rel="preload" href="./header.webp" as="image">
+  <link rel="stylesheet" href="./screen.css">
+  <script src="./catalog.js" defer></script>
+  <script src="./viewer.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.1 2.45c-.92.48-1.4 1-1.4 2.03M12 16.9h.01"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.6C-1 7.8 5.2-.15 11 5.2L12 6.25l1-1.05c5.8-5.35 12 2.6 7.1 7.4Z"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.4"/><path d="M15.5 5.4V5A2 2 0 0 0 13.5 3h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2H6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="monsters" viewBox="0 0 24 24"><path stroke-width="1.5" d="M3 19 10 3 6 18l-3 3Zm6 1 7-17-4 16-3 3Zm6-1 7-16-4 15-3 3Z"/></symbol>
+    <symbol id="groups" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.7"/><path d="M2.5 20v-1a6.9 5.5 0 0 1 13.8 0v1M16 5a3.3 3.3 0 0 1 0 6.4M18 14a5.5 5.5 0 0 1 3.5 5.5"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><path d="M8.8 3h6.4v5.8H21v6.4h-5.8V21H8.8v-5.8H3V8.8h5.8Z"/></symbol>
+    <symbol id="trouble" viewBox="0 0 24 24"><path d="m14 2-1.2 7.3 7.3.1L9.1 22l1.5-8H4Z"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="M4 5h16M4 12h11M4 19h6"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </defs>
+</svg>
+<header>
+  <div class="wrap top">
+    <div class="brand"><img src="./orbit.svg" width="38" height="38" alt="">MOONIVERSE</div>
+    <div class="tools">
+      <button id="about" type="button" aria-label="Как это работает"><svg><use href="#question"/></svg><span>Как это работает</span></button>
+      <button id="faves" type="button" aria-label="Избранное" aria-pressed="false"><svg><use href="#heart"/></svg><span>Избранное</span><b id="favCount">0</b></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="banner">
+    <div class="wrap intro">
+      <p class="game">S.T.A.L.K.E.R. <span>/</span> ANOMALY</p>
+      <h1>СОБЫТИЯ <em>ЗОНЫ</em></h1>
+      <p class="lead">Нажми на карточку, чтобы скопировать цену и открыть DonateX.<br class="wide"> Вставь точную сумму в рублях. Сообщение любое.</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <section aria-label="Поиск и категории" class="filters">
+      <div id="groupsBar" role="group" aria-label="Категории"></div>
+      <div class="fields">
+        <label class="find"><svg><use href="#find"/></svg><input id="query" type="search" autocomplete="off" placeholder="Событие или цена" aria-label="Поиск по названию или цене"></label>
+        <label class="order" title="Порядок событий">
+          <svg><use href="#sort"/></svg>
+          <select id="sortBy" aria-label="Сортировка"><option value="default">По умолчанию</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option><option value="az">По названию</option></select>
+          <svg class="chev"><use href="#chev"/></svg>
+        </label>
+      </div>
+    </section>
+    <div class="selection" id="selection" hidden>
+      <span class="selContent"><b id="last"></b><span id="feedback" aria-live="polite"></span></span>
+      <button type="button" id="retry" aria-label="Скопировать ещё раз"><svg><use href="#copy"/></svg><span>Скопировать</span></button>
+      <button type="button" id="clearLast" aria-label="Скрыть подсказку"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="results" role="status" class="sr"></div>
+    <section aria-label="Карточки событий" id="cards"></section>
+    <section id="empty" hidden><h2></h2><p></p><button id="reset">Показать все события</button></section>
+    <noscript>Для показа событий включи JavaScript.</noscript>
+  </div>
+</main>
+<footer class="wrap">
+  <span>MOONIVERSE <i>/</i> ZoneLink</span><span id="profile"></span>
+  <a href="https://donatex.gg/donate/mooniverse" rel="noopener noreferrer" target="_blank">Страница DonateX</a>
+</footer>
+<dialog id="how" aria-labelledby="howTitle">
+  <form method="dialog"><button type="submit" id="dismiss" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></form>
+  <h2 id="howTitle">Как запустить событие</h2>
+  <ol>
+    <li><b>Выбери событие.</b> Нажми на картинку или название. Цена скопируется, а DonateX канала mooniverse откроется в новой вкладке.</li>
+    <li><b>Вставь точную сумму в поле «Сумма».</b> Выбери RUB. Если браузер запретил копирование, введи число с карточки вручную.</li>
+    <li><b>Сообщение по желанию.</b> Можно написать что угодно или оставить поле пустым.</li>
+    <li><b>Проверь сумму и подтверди донат.</b> Когда стример подключён к ZoneLink, игра получит выбранное событие.</li>
+  </ol>
+  <p>У каждого события своя цена. Даже разница в 1 ₽ может запустить другое событие. Если такой цены в списке нет, донат просто поддержит стримера.</p>
+  <p class="example" id="example"></p>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
