@@ -52,7 +52,10 @@ function linkFor(e){
 function toast(text){
   const out=byId('toast');
   clearTimeout(hideTimer);out.hidden=false;out.textContent=text;
-  hideTimer=setTimeout(()=>out.hidden=true,3200);
+  hideTimer=setTimeout(()=>out.hidden=true,4800);
+}
+function amountHint(price){
+  return price===minimum?'Оставь '+rub(minimum):'Замени '+rub(minimum)+' на '+rub(price);
 }
 function pick(item,manual=false){
   if(item.price<minimum || !events.includes(item))return;
@@ -65,9 +68,11 @@ function pick(item,manual=false){
     byId('last').textContent=item.name+' · '+(item.command?item.command+' · от ':'')+value;
     byId('feedback').textContent=item.command?
       (copied?'Команда скопирована. Вставь её':'Введи '+item.command)+' первым словом сообщения. Сумма от '+value+'.':
-      (copied?'Сумма скопирована. Вставь её в поле «Сумма» в DonateX.':'Введи в DonateX ровно '+value+'. Сообщение можно оставить пустым.');
+      (copied?'Цена скопирована. ':'Не удалось скопировать цену. ')+amountHint(item.price)+' в поле «Сумма» в DonateX.';
     byId('selection').hidden=false;
-    if(manual||!copied)toast((copied?'Скопировано · ':'Скопируй вручную · ')+(item.command||value));
+    if(manual||!copied)toast(item.command?
+      (copied?'Скопировано · ':'Скопируй вручную · ')+item.command:
+      (copied?'Цена скопирована. ':'Не удалось скопировать цену. ')+amountHint(item.price)+' в DonateX.');
   }
   try{
     if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext)
@@ -92,8 +97,8 @@ function makeCard(e){
   if(available){
     link.href=linkFor(e);link.target='_blank';link.rel='noopener noreferrer';
     const label=e.name+' · '+(e.command?e.command+' · ':'ровно ')+amount;
-    link.setAttribute('aria-label',label+' · '+copyTitle+' и открыть DonateX в новой вкладке');
-    link.title='Скопировать '+(e.command||amount)+' и открыть DonateX';
+    link.setAttribute('aria-label',label+' · '+copyTitle+' и открыть DonateX в новой вкладке'+(e.command?'':'. '+amountHint(e.price)+' в поле «Сумма».'));
+    if(e.command)link.title='Скопировать '+e.command+' и открыть DonateX';
     link.addEventListener('click',ev=>{if(!ev.defaultPrevented)pick(e)});
   }else{
     link.title='Событие недоступно. Минимальный донат на канале — 100 ₽.';
@@ -109,6 +114,13 @@ function makeCard(e){
   image.className='paint '+paint;
   image.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
   link.querySelector('.title').textContent=e.name;
+  if(available && !e.command){
+    const hint=document.createElement('span');
+    hint.className='priceHint';
+    hint.setAttribute('aria-hidden','true');
+    hint.textContent=amountHint(e.price);
+    link.querySelector('.art').append(hint);
+  }
   if(e.command){
     const instruction=document.createElement('span');
     instruction.className='command';
@@ -210,7 +222,8 @@ function help(){
   byId('lead').textContent=!available?'Сейчас нет доступных событий.':
     mixed?'Нажми на карточку, чтобы открыть DonateX. Скопируется точная сумма или команда для сообщения.':
     cmd?'Нажми на карточку, чтобы скопировать команду и открыть DonateX. Вставь команду в начало сообщения.':
-    'Нажми на карточку, чтобы скопировать цену и открыть DonateX. Вставь точную сумму в рублях. Сообщение любое.';
+    'Нажми на карточку, чтобы скопировать цену и открыть DonateX.';
+  byId('amountTip').hidden=!exact.some(e=>e.price!==minimum);
   byId('steps').hidden=!available;
   byId('exactStep').hidden=!exact.length;
   byId('commandStep').hidden=!cmd;

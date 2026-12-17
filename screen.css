@@ -31,6 +31,11 @@ header{background:#0d1110;border-bottom:1px solid #fff1}
 h1{font:normal clamp(3.35rem,5.75vw,5.8rem)/1.08 Impact,"Arial Black",sans-serif;letter-spacing:.018em;margin:9px 0 11px;text-shadow:0 4px 26px #0005}
 em{font-style:normal;color:var(--lime)}
 .lead{max-width:51%;color:#e0e6e2;font-size:1.06rem;line-height:1.46}
+#amountTip{display:flex;align-items:center;gap:9px;align-self:flex-start;max-width:54%;margin-top:13px;padding:8px 13px 9px 11px;background:#302815f2;border:1px solid #806434;border-radius:9px;font-size:1rem;font-weight:500;line-height:1.35;color:#fff4db}
+#amountTip svg,#amountTip strong{color:#ffd079}
+#amountTip strong{white-space:nowrap}
+@media(max-width:790px){#amountTip{max-width:85%;font-size:.94rem}}
+@media(max-width:560px){#amountTip{max-width:100%;margin-top:11px;padding:8px 10px;gap:8px;font-size:.91rem;text-wrap:balance}}
 .filters{justify-content:space-between;gap:14px;flex-wrap:wrap;margin:15px 0 23px}
 #groupsBar{display:flex;align-items:center;gap:6px;min-width:0}
 #groupsBar button,.fields{font-size:.92rem;font-weight:600}
@@ -53,6 +58,9 @@ option{background:#191e1e;color:white}
 .tile:focus-within{border-color:var(--lime)}
 .jump{display:block;color:inherit!important;outline-offset:-3px;border-radius:13px;height:100%}
 .art{display:block;position:relative;overflow:hidden;aspect-ratio:1.92;background:#192627}
+.priceHint{display:none;position:absolute;z-index:1;inset:auto 0 0;padding:24px 12px 9px;background:linear-gradient(transparent,#090e0ced 65%);color:#fff4db;font-size:.91rem;font-weight:600;line-height:1.2;text-wrap:balance}
+.jump:focus-visible .priceHint{display:block}
+@media(hover:hover){.tile:hover .priceHint{display:block}}
 .paint{position:absolute;top:50%;left:0;width:100%;aspect-ratio:3/2;transform:translateY(-50%) scale(1.035);background-size:400% 400%;background-repeat:no-repeat;transition:transform .35s ease}
 .mutants{background-image:url(./mutants.webp)}
 .zone{background-image:url(./zone.webp)}

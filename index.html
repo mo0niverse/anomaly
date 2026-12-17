@@ -16,8 +16,8 @@
   <title>События Зоны · Mooniverse</title>
   <link rel="icon" type="image/svg+xml" href="./orbit.svg">
   <link rel="preload" href="./header.webp" as="image">
-  <link rel="stylesheet" href="./screen.css?v=2">
-  <script src="./viewer.js?v=2" defer></script>
+  <link rel="stylesheet" href="./screen.css?v=3">
+  <script src="./viewer.js?v=3" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -35,6 +35,7 @@
     <symbol id="sort" viewBox="0 0 24 24"><path d="M4 5h16M4 12h11M4 19h6"/></symbol>
     <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="attention" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.3M12 16.4h.01" stroke-width="2.4"/></symbol>
   </defs>
 </svg>
 <header>
@@ -52,6 +53,7 @@
       <p class="game">S.T.A.L.K.E.R. <span>/</span> ANOMALY</p>
       <h1>СОБЫТИЯ <em>ЗОНЫ</em></h1>
       <p class="lead" id="lead">Выбирай события для стрима Mooniverse через DonateX.</p>
+      <p id="amountTip" hidden><svg aria-hidden="true"><use href="#attention"/></svg><span>В поле «Сумма» <strong>замени 100&nbsp;₽</strong> на цену карточки.</span></p>
     </div>
   </div>
   <div class="wrap">
@@ -87,7 +89,7 @@
   <h2 id="howTitle">Как запустить событие</h2>
   <ol id="steps" hidden>
     <li><b>Выбери событие.</b> Нажми на картинку или название. В новой вкладке откроется DonateX канала mooniverse. Выбери RUB.</li>
-    <li id="exactStep"><b>Карточка с точной ценой.</b> Вставь скопированную сумму в поле «Сумма». Сообщение можно оставить пустым.</li>
+    <li id="exactStep"><b>В поле «Сумма» уже стоит 100&nbsp;₽.</b> Если цена другая, выдели всё число и вставь цену с карточки. На компьютере нажми Ctrl+A, затем Ctrl+V. На телефоне удерживай число и выбери «Выделить всё» → «Вставить». Сообщение можно оставить пустым.</li>
     <li id="commandStep"><b>Карточка с командой.</b> Введи сумму не меньше указанной. Вставь скопированную команду первым словом сообщения, включая знак «!». После пробела можешь добавить свой текст.</li>
     <li><b>Проверь данные и подтверди донат.</b> Если копирование не сработало, перенеси данные с карточки вручную. Когда стример подключён к ZoneLink, игра получит событие.</li>
   </ol>
