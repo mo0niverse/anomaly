@@ -16,12 +16,16 @@
   <title>События Зоны · Mooniverse</title>
   <link rel="icon" type="image/svg+xml" href="./orbit.svg">
   <link rel="preload" href="./header.webp" as="image">
-  <link rel="stylesheet" href="./screen.css?v=3">
-  <script src="./viewer.js?v=3" defer></script>
+  <link rel="stylesheet" href="./screen.css?v=4">
+  <script src="./viewer.js?v=4" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
+    <symbol id="basket" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6M8 12h12"/><circle cx="9.5" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></symbol>
+    <symbol id="add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="subtract" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.1 2.45c-.92.48-1.4 1-1.4 2.03M12 16.9h.01"/></symbol>
     <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5 3.9 12.6C-1 7.8 5.2-.15 11 5.2L12 6.25l1-1.05c5.8-5.35 12 2.6 7.1 7.4Z"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.4"/><path d="M15.5 5.4V5A2 2 0 0 0 13.5 3h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2H6"/></symbol>
@@ -44,6 +48,7 @@
     <div class="tools">
       <button id="about" type="button" aria-label="Как это работает"><svg><use href="#question"/></svg><span>Как это работает</span></button>
       <button id="faves" type="button" aria-label="Избранное" aria-pressed="false"><svg><use href="#heart"/></svg><span>Избранное</span><b id="favCount">0</b></button>
+      <button id="openCart" type="button" aria-label="Корзина" aria-haspopup="dialog"><svg><use href="#basket"/></svg><span>Корзина</span><b id="cartCount">0</b></button>
     </div>
   </div>
 </header>
@@ -53,7 +58,7 @@
       <p class="game">S.T.A.L.K.E.R. <span>/</span> ANOMALY</p>
       <h1>СОБЫТИЯ <em>ЗОНЫ</em></h1>
       <p class="lead" id="lead">Выбирай события для стрима Mooniverse через DonateX.</p>
-      <p id="amountTip" hidden><svg aria-hidden="true"><use href="#attention"/></svg><span>В поле «Сумма» <strong>замени 100&nbsp;₽</strong> на цену карточки.</span></p>
+      <p id="amountTip" hidden><svg aria-hidden="true"><use href="#attention"/></svg><span>В DonateX <strong>замени 100&nbsp;₽</strong> на цену карточки или итог корзины.</span></p>
     </div>
   </div>
   <div class="wrap">
@@ -84,9 +89,45 @@
   <span>MOONIVERSE <i>/</i> ZoneLink</span><span id="profile"></span>
   <a href="https://donatex.gg/donate/mooniverse" rel="noopener noreferrer" target="_blank">Страница DonateX</a>
 </footer>
+<button type="button" id="cartBar" hidden aria-haspopup="dialog">
+  <svg><use href="#basket"/></svg><span>Корзина</span><b id="barCount"></b><strong id="barTotal"></strong><svg><use href="#arrow"/></svg>
+</button>
+<div class="sr" id="cartAnnouncement" role="status"></div>
+<dialog id="cart" aria-labelledby="cartTitle">
+  <div class="cartHead">
+    <h2 id="cartTitle">Корзина</h2><span id="cartLimit"></span>
+    <button id="clearCart" type="button" hidden>Очистить</button>
+    <button id="closeCart" aria-label="Закрыть корзину" type="button" autofocus><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="cartNotice" role="status" hidden></div>
+  <div id="emptyCart">
+    <svg><use href="#basket"/></svg>
+    <h3>Выбери события для стрима</h3>
+    <p>Нажми «В корзину» на карточке. Можно повторять события и собрать до 12 запусков в одном донате.</p>
+    <button id="browse" type="button">К событиям <svg><use href="#arrow"/></svg></button>
+  </div>
+  <div id="cartItems" aria-label="Выбранные события"></div>
+  <div id="cartOrder" hidden>
+    <div class="cartTotal"><strong>Итого</strong><strong id="cartTotal"></strong></div>
+    <div class="orderHelp">
+      <div class="orderField"><span class="stepNo">1</span><div><b>Сумма в DonateX</b><p id="cartAmountHint"></p></div>
+        <button type="button" id="copyTotal" aria-label="Скопировать итоговую сумму"><svg><use href="#copy"/></svg></button>
+      </div>
+      <div class="orderField" id="cartMessage"><span class="stepNo">2</span><div><b id="cartLabel">Код в начало сообщения</b><code id="cartCode" dir="ltr"></code></div>
+        <button type="button" id="copyCode" aria-label="Скопировать код"><svg><use href="#copy"/></svg></button>
+      </div>
+    </div>
+    <p id="orderExplain"></p>
+    <p id="copyStatus" role="status" hidden></p>
+    <button id="confirmCart" type="button" hidden>Подтвердить изменения</button>
+    <a id="checkout" target="_blank" rel="noopener noreferrer"><span id="checkoutLabel"></span><svg><use href="#arrow"/></svg></a>
+    <p class="finePrint">Оплата в новой вкладке на странице mooniverse</p>
+  </div>
+</dialog>
 <dialog id="how" aria-labelledby="howTitle">
   <form method="dialog"><button type="submit" id="dismiss" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></form>
   <h2 id="howTitle">Как запустить событие</h2>
+  <p><b>Несколько событий за один донат.</b> Нажми «В корзину», настрой количество и открой корзину. Перенеси в DonateX точную сумму в RUB и вставь код первым словом сообщения. Свой текст можно добавить через пробел. Каждое событие встанет в очередь отдельно.</p>
   <ol id="steps" hidden>
     <li><b>Выбери событие.</b> Нажми на картинку или название. В новой вкладке откроется DonateX канала mooniverse. Выбери RUB.</li>
     <li id="exactStep"><b>В поле «Сумма» уже стоит 100&nbsp;₽.</b> Если цена другая, выдели всё число и вставь цену с карточки. На компьютере нажми Ctrl+A, затем Ctrl+V. На телефоне удерживай число и выбери «Выделить всё» → «Вставить». Сообщение можно оставить пустым.</li>

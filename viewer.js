@@ -80,6 +80,206 @@ function pick(item,manual=false){
     else show(false);
   }catch{show(false)}
 }
+// The same compact order is checked by ZoneLink against its active local rules.
+// The checksum catches copy errors and stale prices. It never authorizes payment.
+const cartLimit=12;
+function cartHash(text){
+  let h=2166136261;
+  for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+  return (h>>>0).toString(16).toUpperCase().padStart(8,'0');
+}
+const itemId=e=>cartHash(e.code).slice(-4);
+const cents=e=>Math.round(e.price*100);
+const fingerprint=e=>[e.code,e.name,cents(e),e.command].join('|');
+function orderFor(lines){
+  let body='',stamp='',count=0,total=0;
+  for(const {item,qty} of lines){
+    body+=qty.toString(16).toUpperCase()+itemId(item);
+    stamp+='|'+fingerprint(item);
+    count+=qty;total+=qty*cents(item);
+  }
+  const code=count>1?'ZL1-'+body+'-'+cartHash(body+stamp):lines[0]?.item.command||'';
+  return {count,price:total/100,code};
+}
+const cartKey='mooniverse:cart:v1';
+const cart=new Map(), controls=new Map();
+let restored=false, needsReview=false, cartRevision=0;
+const order=()=>orderFor([...cart.values()]);
+const qtyOf=item=>cart.get(item.code)?.qty||0;
+function restoreCart(){
+  if(restored)return;
+  restored=true;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(cartKey));
+    if(!Array.isArray(saved?.lines))return;
+    needsReview=!!saved.needsReview;
+    for(const entry of saved.lines.slice(0,cartLimit)){
+      const {code,qty,stamp}=entry;
+      const item=events.find(e=>e.code===code && e.price>=minimum);
+      if(!item||!Number.isInteger(qty)||qty<1||order().count+qty>cartLimit){needsReview=true;continue}
+      if(stamp!==fingerprint(item))needsReview=true;
+      cart.set(code,{item,qty});
+    }
+  }catch{}
+}
+function reconcileCart(){
+  restoreCart();
+  for(const [code,line] of cart){
+    const item=events.find(e=>e.code===code);
+    if(!item||item.price<minimum){
+      needsReview=true;cart.delete(code);
+    }else{
+      if(fingerprint(item)!==fingerprint(line.item))needsReview=true;
+      line.item=item;
+    }
+  }
+  if(needsReview && !byId('cart').open)toast('Каталог обновился. Проверь состав и цены в корзине.');
+  updateCart();
+}
+function changeQty(item,delta){
+  if(!events.includes(item)||item.price<minimum)return;
+  if(delta>0&&order().count>=cartLimit)return;
+  const qty=qtyOf(item)+delta;
+  if(qty>0)cart.set(item.code,{item,qty});
+  else cart.delete(item.code);
+  if(!cart.size)needsReview=false;
+  clearSelection();
+  updateCart();
+}
+function action(label,svg,run){
+  const b=document.createElement('button');
+  b.type='button';b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML=icon(svg);b.onclick=run;
+  return b;
+}
+function stepper(item,onCard){
+  const box=document.createElement('div');
+  box.className='stepper';
+  const down=action('Уменьшить · '+item.name,'subtract',()=>changeQty(item,-1));
+  const number=document.createElement('b');
+  const up=action('Добавить ещё · '+item.name,'add',()=>changeQty(item,1));
+  const add=action('В корзину · '+item.name,'basket',()=>changeQty(item,1));
+  add.append('В корзину');add.className='addCart';
+  box.append(add,down,number,up);
+  const update=count=>{
+    const qty=qtyOf(item);
+    number.textContent=qty;
+    add.hidden=!!qty;
+    down.hidden=number.hidden=up.hidden=!qty;
+    up.disabled=add.disabled=count>=cartLimit;
+    const tile=box.closest('.tile');
+    if(tile)tile.classList.toggle('chosen',!!qty);
+  };
+  if(onCard)controls.set(item.code,update);
+  update(order().count);
+  return box;
+}
+function lineFor({item,qty}){
+  const line=document.createElement('div');
+  line.className='cartLine';
+  const thumb=document.createElement('span');
+  thumb.className='thumb';thumb.append(paintFor(item));
+  const name=document.createElement('div');
+  const title=document.createElement('b');
+  title.textContent=item.name;
+  const price=document.createElement('small');
+  price.textContent=rub(item.price)+' × '+qty;
+  name.append(title,price);
+  const cost=document.createElement('b');
+  cost.className='lineTotal';cost.textContent=rub(qty*cents(item)/100);
+  const remove=action('Убрать · '+item.name,'close',()=>changeQty(item,-qty));
+  remove.className='removeItem';
+  line.append(thumb,name,stepper(item,false),cost,remove);
+  return line;
+}
+function setCheckout(){
+  const {count,price,code}=order();
+  const multi=count>1;
+  const collision=multi&&[...cart.values()].some(({item})=>events.filter(e=>itemId(e)===itemId(item)).length!==1);
+  const offline=!byId('sync').hidden;
+  const block=offline||collision||needsReview||!count;
+  const warning=offline?'Дождись обновления цен. Перед оплатой проверь корзину ещё раз.':
+    collision?'У двух карточек одинаковый идентификатор. Выбери их отдельными донатами.':
+    needsReview?'Каталог изменился. Проверь состав и цены. После подтверждения скопируй данные заново.':'';
+  byId('cartNotice').hidden=!warning;
+  byId('cartNotice').textContent=warning;
+  byId('confirmCart').hidden=!needsReview||offline||collision||!count;
+  byId('checkout').hidden=block;
+  byId('copyCode').disabled=byId('copyTotal').disabled=block;
+  byId('cartTotal').textContent=rub(price);
+  byId('cartAmountHint').textContent=amountHint(price)+' · RUB';
+  byId('cartMessage').hidden=!code;
+  byId('cartLabel').textContent=multi?'Вставь код в начало сообщения':'Вставь команду в начало сообщения';
+  byId('cartCode').textContent=block?'—':code;
+  byId('orderExplain').textContent=multi?'Без кода может сработать другое событие. После кода можно добавить текст через пробел.':
+    code?'После команды можешь добавить текст через пробел.':'Для одного события достаточно точной суммы. Сообщение можно оставить пустым.';
+  byId('checkoutLabel').textContent=multi?'Скопировать код и открыть DonateX':code?'Скопировать команду и открыть DonateX':'Скопировать сумму и открыть DonateX';
+  const link=byId('checkout');
+  if(block)link.removeAttribute('href');
+  else link.href=multi?'https://donatex.gg/donate/mooniverse?amount='+price+'&currency=RUB':linkFor([...cart.values()][0].item);
+}
+function updateCart(){
+  ++cartRevision;
+  const lines=[...cart.values()];
+  const {count,price}=orderFor(lines);
+  try{sessionStorage.setItem(cartKey,JSON.stringify({needsReview,lines:lines.map(({item,qty})=>({code:item.code,qty,stamp:fingerprint(item)}))}))}catch{}
+  for(const update of controls.values())update(count);
+  byId('cartCount').textContent=byId('barCount').textContent=count;
+  byId('barTotal').textContent=rub(price);
+  byId('cartBar').hidden=!count;
+  document.body.classList.toggle('hasCart',!!count);
+  byId('cartLimit').textContent=count+' из '+cartLimit;
+  byId('cartAnnouncement').textContent='В корзине '+count+' из '+cartLimit+' · '+rub(price);
+  byId('emptyCart').hidden=!!count;
+  byId('clearCart').hidden=byId('cartOrder').hidden=!count;
+  const list=byId('cartItems'),top=list.scrollTop,focus=document.activeElement;
+  const label=list.contains(focus)?focus.getAttribute('aria-label'):null;
+  list.replaceChildren(...lines.map(lineFor));
+  list.scrollTop=top;
+  if(label){
+    const next=[...list.querySelectorAll('button:not(:disabled)')].find(b=>b.getAttribute('aria-label')===label);
+    (next||byId('closeCart')).focus({preventScroll:true});
+  }
+  byId('copyStatus').hidden=true;
+  setCheckout();
+}
+async function copyOrder(amount){
+  if(!byId('checkout').hasAttribute('href'))return;
+  const {code,price,count}=order(),value=amount?String(price):code;
+  const id=++cartRevision;
+  let copied=false;
+  try{await navigator.clipboard.writeText(value);copied=true}catch{}
+  if(id!==cartRevision)return;
+  const out=byId('copyStatus');
+  out.hidden=false;out.classList.toggle('failed',!copied);
+  out.textContent=copied?(amount?'Сумма скопирована. '+amountHint(price)+' в DonateX.':
+    (count>1?'Код скопирован. ':'Команда скопирована. ')+'Вставь в поле «Сообщение» в DonateX.'):
+    'Браузер заблокировал копирование. Перенеси вручную — '+value;
+}
+byId('openCart').onclick=byId('cartBar').onclick=()=>{setCheckout();byId('cart').showModal()};
+byId('closeCart').onclick=byId('browse').onclick=()=>byId('cart').close();
+byId('cart').onclick=e=>{
+  if(e.target!==byId('cart'))return;
+  const r=e.target.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
+};
+byId('clearCart').onclick=()=>{cart.clear();needsReview=false;updateCart()};
+byId('confirmCart').onclick=()=>{needsReview=false;updateCart()};
+byId('copyCode').onclick=()=>copyOrder(false);
+byId('copyTotal').onclick=()=>copyOrder(true);
+byId('checkout').onclick=ev=>{
+  if(ev.currentTarget.hidden||!ev.currentTarget.hasAttribute('href')){ev.preventDefault();return}
+  copyOrder(!order().code);
+};
+function paintFor(e){
+  const special=e.art==='drop_weapon'||e.art==='wasd_mode';
+  const n=special?(e.art==='drop_weapon'?11:15):e.tile;
+  const paint=special?(e.art==='drop_weapon'?'items drop':'zone wasd'):e.art;
+  const image=document.createElement('span');
+  image.className='paint '+paint;
+  image.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
+  return image;
+}
 const visibleFavorites=()=>events.filter(e=>favorites.has(e.code)).length;
 function updateFavorites(){
   byId('favCount').textContent=visibleFavorites();
@@ -103,16 +303,11 @@ function makeCard(e){
   }else{
     link.title='Событие недоступно. Минимальный донат на канале — 100 ₽.';
   }
-  const special=e.art==='drop_weapon'||e.art==='wasd_mode';
-  const n=special?(e.art==='drop_weapon'?11:15):e.tile;
-  const paint=special?(e.art==='drop_weapon'?'items drop':'zone wasd'):e.art;
-  link.innerHTML='<span class="art"><span class="paint"></span>'+
+  link.innerHTML='<span class="art">'+
     (e.art==='wasd_mode'?'<span class="keys"><kbd>W</kbd><kbd>D</kbd><kbd>A</kbd><kbd>S</kbd></span>':'')+
     '<span class="groupTag g'+e.group+'">'+icon(icons[e.group])+groups[e.group]+'</span></span>'+
     '<span class="caption"><span class="title"></span></span>';
-  const image=link.querySelector('.paint');
-  image.className='paint '+paint;
-  image.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
+  link.querySelector('.art').prepend(paintFor(e));
   link.querySelector('.title').textContent=e.name;
   if(available && !e.command){
     const hint=document.createElement('span');
@@ -146,20 +341,23 @@ function makeCard(e){
   if(available){
     const cp=document.createElement('button');
     cp.type='button';
-    cp.innerHTML=icon('copy')+'<span>'+(e.command?'Команда':'Скопировать')+'</span>';
+    cp.className='copyPrice';
+    const price=document.createElement('span');
+    price.className='cost';price.textContent=amount;
+    cp.innerHTML=icon('copy');cp.prepend(price);
     cp.title=copyTitle;
     cp.setAttribute('aria-label',copyTitle+' · '+(e.command||amount));
     cp.onclick=()=>pick(e,true);
-    meta.append(cp);
+    meta.append(cp,stepper(e,true));
+    tile.classList.toggle('chosen',!!qtyOf(e));
   }else{
     const note=document.createElement('span');
     note.className='minimum';
     note.textContent='Мин. 100 ₽';
-    meta.append(note);
+    const cost=document.createElement('span');
+    cost.className='cost';cost.textContent=amount;
+    meta.append(note,cost);
   }
-  const cost=document.createElement('span');
-  cost.className='cost';cost.textContent=amount;
-  meta.append(cost);
   tile.append(link,fav,meta);
   return tile;
 }
@@ -201,6 +399,7 @@ function render(){
   if(mode==='asc')selected.sort((a,b)=>a.price-b.price);
   if(mode==='desc')selected.sort((a,b)=>b.price-a.price);
   if(mode==='az')selected.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  controls.clear();
   cards.replaceChildren(...selected.map(makeCard));
   byId('results').textContent='Событий найдено — '+selected.length;
   byId('empty').hidden=!revision || selected.length!==0;
@@ -222,7 +421,7 @@ function help(){
   byId('lead').textContent=!available?'Сейчас нет доступных событий.':
     mixed?'Нажми на карточку, чтобы открыть DonateX. Скопируется точная сумма или команда для сообщения.':
     cmd?'Нажми на карточку, чтобы скопировать команду и открыть DonateX. Вставь команду в начало сообщения.':
-    'Нажми на карточку, чтобы скопировать цену и открыть DonateX.';
+    'Нажми на карточку для одного события или собери несколько в корзине за один донат.';
   byId('amountTip').hidden=!exact.some(e=>e.price!==minimum);
   byId('steps').hidden=!available;
   byId('exactStep').hidden=!exact.length;
@@ -262,6 +461,7 @@ function accept(data){
   clearSelection();
   filters[0].querySelector('.badge').textContent=events.length;
   byId('profile').textContent='Набор цен «'+data.profile+'» · Событий — '+events.length;
+  reconcileCart();
   help();
   render();
 }
@@ -270,6 +470,7 @@ function notice(text,retry=false){
   byId('sync').hidden=!text;
   byId('syncText').textContent=text;
   byId('refresh').hidden=!retry;
+  setCheckout();
 }
 
 async function request(url){
@@ -317,6 +518,7 @@ byId('how').onclick=e=>{
   const r=e.target.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
 };
+byId('cartLimit').textContent='0 из '+cartLimit;
 render();
 if(localCatalog){
   let data;
