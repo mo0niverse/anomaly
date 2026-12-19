@@ -271,13 +271,45 @@ byId('checkout').onclick=ev=>{
   if(ev.currentTarget.hidden||!ev.currentTarget.hasAttribute('href')){ev.preventDefault();return}
   copyOrder(!order().code);
 };
+// ZoneLink publishes stable v1 art slots. Give related actions their own
+// illustrations without changing the catalog or the viewer's order code.
+const customArt=new Map();
+function artSlots(sheet,first,...codes){
+  codes.forEach((code,i)=>customArt.set(code,[sheet,first+i]));
+}
+artSlots('beasts',13,'pseudodog_normal','psy_dog_normal','flesh_normal');
+artSlots('effects',9,'ct_anomalies_zharka','ct_anomalies_elektra','ct_anomalies_tramplin',
+  'ct_anomalies_solyanka','ct_delete_anomalies','gear_plus','gear_minus');
+artSlots('supplies',0,'bandage','medkit','medkit_army','antirad','bread','kolbasa','conserva',
+  'mineral_water','energy_drink','vodka','heal','stamina','blind','drop_bag','extra_scatter','shield');
+function illustration({art,tile,code}){
+  const override=customArt.get(code)||customArt.get(code.replace(/_[0-9]+$/,''));
+  if(override)return override;
+  switch(art){
+    case 'mutants':return tile<13?['beasts',tile]:['effects',[12,10,11][tile-13]];
+    case 'zone':return tile<9?['factions',tile]:['effects',tile-9];
+    case 'items':return ['gear',tile];
+    case 'drop_weapon':return ['effects',7];
+    case 'wasd_mode':return ['effects',8];
+  }
+}
+// Bias the wide preview towards the head or object. The smaller cart
+// thumbnail uses the same scene and its own center crop.
+const focus={
+  beasts:[45,0,20,20,0,45,5,0,50,5,15,0,0,45,55,35],
+  factions:[36,57,51,25,44,40,44,32,48],
+  gear:[53,51,58,50,55,50,50,0,22,47,45,50,15,48,70,23],
+  effects:[32,40,49,39,50,50,48,65,58,48,61,44,55,40,50,58]
+};
 function paintFor(e){
-  const special=e.art==='drop_weapon'||e.art==='wasd_mode';
-  const n=special?(e.art==='drop_weapon'?11:15):e.tile;
-  const paint=special?(e.art==='drop_weapon'?'items drop':'zone wasd'):e.art;
+  const [sheet,n]=illustration(e),cols=sheet==='factions'?3:4;
   const image=document.createElement('span');
-  image.className='paint '+paint;
-  image.style.backgroundPosition=(n%4)*100/3+'% '+Math.floor(n/4)*100/3+'%';
+  image.className='paint '+sheet;
+  image.style.backgroundPosition=(n%cols)*100/(cols-1)+'% '+Math.floor(n/cols)*100/(cols-1)+'%';
+  image.style.setProperty('--focus',(focus[sheet]?.[n]??50)+'%');
+  if(e.art==='wasd_mode'){
+    image.innerHTML='<span class="keys" aria-hidden="true"><kbd>W</kbd><kbd>D</kbd><kbd>A</kbd><kbd>S</kbd></span>';
+  }
   return image;
 }
 const visibleFavorites=()=>events.filter(e=>favorites.has(e.code)).length;
@@ -304,7 +336,6 @@ function makeCard(e){
     link.title='Событие недоступно. Минимальный донат на канале — 100 ₽.';
   }
   link.innerHTML='<span class="art">'+
-    (e.art==='wasd_mode'?'<span class="keys"><kbd>W</kbd><kbd>D</kbd><kbd>A</kbd><kbd>S</kbd></span>':'')+
     '<span class="groupTag g'+e.group+'">'+icon(icons[e.group])+groups[e.group]+'</span></span>'+
     '<span class="caption"><span class="title"></span></span>';
   link.querySelector('.art').prepend(paintFor(e));
